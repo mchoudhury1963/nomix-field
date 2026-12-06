@@ -14,12 +14,12 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
 <script>
-// On iOS 16.4+, manifest.json's start_url:"./" strips #cfg=... when pinned to Home Screen.
-// Removing the manifest link on iOS lets Safari use apple-touch-icon + full URL with #cfg=... intact!
+// On iOS 16.4+, manifest.json's start_url:"./" strips ?cfg=... when pinned to Home Screen.
+// Removing the manifest link on iOS lets Safari use apple-touch-icon + full URL with ?cfg=... intact!
 (function () {
   var ua = (navigator.userAgent || '').toLowerCase();
   var isIOS = /iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isIOS && window.location.hash && window.location.hash.indexOf('cfg=') !== -1) {
+  if (isIOS && ((window.location.search && window.location.search.indexOf('cfg=') !== -1) || (window.location.hash && window.location.hash.indexOf('cfg=') !== -1))) {
     var m = document.getElementById('pwaManifestLink');
     if (m && m.parentNode) m.parentNode.removeChild(m);
   }
@@ -406,8 +406,11 @@
     </div>
 
     <div class="info-banner hidden" id="warnNoEmail">
-      Clinic inbox email is not paired yet. Scan your clinic's Day-1 QR code or enter the clinic Gmail below:
-      <input type="email" id="overrideEmail" placeholder="clinic.outreach@gmail.com" style="margin-top:6px;">
+      Clinic inbox email is not paired yet. Scan your clinic's Day-1 QR code or enter the clinic Gmail once below:
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <input type="email" id="overrideEmail" placeholder="clinic.outreach@gmail.com" style="flex:1;">
+        <button type="button" class="btn-install-now" onclick="saveManualClinicEmail()">Save</button>
+      </div>
     </div>
 
     <button type="button" class="btn btn-email" onclick="sendPendingViaEmail()">
@@ -447,20 +450,20 @@ function decodeBase64UrlJson(b64u) {
 }
 
 function loadClinicConfig() {
-  // 1. Check URL #cfg=... hash (stays 100% local on phone — never sent to GitHub)
-  const hash = window.location.hash || '';
-  const m = hash.match(/cfg=([A-Za-z0-9_-]+)/);
-  if (m && m[1]) {
-    try {
-      const parsed = decodeBase64UrlJson(m[1]);
-      if (parsed && (parsed.clinicEmail || parsed.clinicName)) {
-        localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(parsed));
-        // IMPORTANT: Keep #cfg=... in the URL so iOS "Add to Home Screen" preserves
-        // clinic pairing inside iOS's isolated standalone PWA storage!
-        return parsed;
+  // 1. Check URL ?cfg=... query param (preserved by iOS 17/18 Add to Home Screen) OR #cfg=... hash
+  const sources = [window.location.search || '', window.location.hash || ''];
+  for (let i = 0; i < sources.length; i++) {
+    const m = sources[i].match(/cfg=([A-Za-z0-9_-]+)/);
+    if (m && m[1]) {
+      try {
+        const parsed = decodeBase64UrlJson(m[1]);
+        if (parsed && (parsed.clinicEmail || parsed.clinicName)) {
+          localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(parsed));
+          return parsed;
+        }
+      } catch (e) {
+        console.error('Could not parse cfg:', e);
       }
-    } catch (e) {
-      console.error('Could not parse #cfg hash:', e);
     }
   }
   // 2. Load previously paired clinic config from localStorage
@@ -475,6 +478,19 @@ function loadClinicConfig() {
     workerEmail: '',
     secretKey: 'NomixOutreach2026'
   };
+}
+
+function saveManualClinicEmail() {
+  const inp = document.getElementById('overrideEmail');
+  const em = inp ? inp.value.trim() : '';
+  if (!em || em.indexOf('@') === -1) { showToast('Please enter a valid clinic Gmail address.'); return; }
+  NOMIX_CONFIG.clinicEmail = em;
+  localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(NOMIX_CONFIG));
+  document.getElementById('lblClinicEmail').textContent = em;
+  document.getElementById('warnNoEmail').classList.add('hidden');
+  document.getElementById('unpairedBanner').classList.add('hidden');
+  document.getElementById('hdrWorker').textContent = 'Paired: ' + em;
+  showToast('Clinic Gmail saved permanently on this device!');
 }
 
 const NOMIX_CONFIG = loadClinicConfig();
