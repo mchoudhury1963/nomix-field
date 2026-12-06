@@ -443,8 +443,8 @@ function loadClinicConfig() {
       const parsed = decodeBase64UrlJson(m[1]);
       if (parsed && (parsed.clinicEmail || parsed.clinicName)) {
         localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(parsed));
-        // Clean hash from address bar for privacy
-        try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+        // IMPORTANT: Keep #cfg=... in the URL so iOS "Add to Home Screen" preserves
+        // clinic pairing inside iOS's isolated standalone PWA storage!
         return parsed;
       }
     } catch (e) {
