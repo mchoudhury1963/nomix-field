@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nomix-field-hub-v5';
+const CACHE_NAME = 'nomix-field-hub-v6';
 const ASSETS = [
   './',
   './index.html',

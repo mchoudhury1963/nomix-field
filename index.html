@@ -293,6 +293,8 @@
       <div class="install-steps" id="installBannerSteps"></div>
       <div class="install-actions">
         <button type="button" class="btn-install-now hidden" id="btnNativeInstall" onclick="triggerNativeInstall()">Install N+ App Now</button>
+        <a class="btn-install-now hidden" id="btnOpenInChrome" style="text-decoration:none;display:inline-flex;align-items:center;" href="#">Open in Google Chrome</a>
+        <button type="button" class="btn-dismiss-inst hidden" id="btnCopySetupLink" onclick="copySetupLink()">Copy Link</button>
         <button type="button" class="btn-dismiss-inst" onclick="dismissInstallBanner()">Later</button>
       </div>
     </div>
@@ -990,6 +992,15 @@ function dismissInstallBanner() {
   document.getElementById('installBanner').classList.add('hidden');
 }
 
+function copySetupLink() {
+  const url = window.location.href;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast('Link copied! Paste it into Google Chrome.')).catch(() => prompt('Copy this link into Google Chrome:', url));
+  } else {
+    prompt('Copy this link into Google Chrome:', url);
+  }
+}
+
 (function initInstallBanner() {
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (isStandalone) return;
@@ -997,11 +1008,31 @@ function dismissInstallBanner() {
   const ua = (navigator.userAgent || '').toLowerCase();
   const isIPadDesktop = (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isIOS = /iphone|ipad|ipod/.test(ua) || isIPadDesktop;
+  const isAndroid = /android/.test(ua);
+  const isNonChromeAndroid = isAndroid && (
+    /huaweibrowser|samsungbrowser|miuibrowser|heytapbrowser|vivobrowser|oppobrowser|ucbrowser|opr\/|edga\/|firefox|yabrowser|; wv\)|webview/.test(ua)
+    || !/chrome\//.test(ua)
+  );
   const banner = document.getElementById('installBanner');
   const steps = document.getElementById('installBannerSteps');
 
   if (isIOS) {
     steps.innerHTML = '1. Tap the <strong>Share (&#8593;)</strong> button in Safari.<br>2. Tap <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong> to install the <strong>N+</strong> offline app icon.';
+  } else if (isNonChromeAndroid) {
+    steps.innerHTML = 'This built-in browser cannot install the <strong>N+</strong> app icon. Tap <strong>Open in Google Chrome</strong> below (keeps your clinic pairing automatically):';
+    const chromeBtn = document.getElementById('btnOpenInChrome');
+    const copyBtn = document.getElementById('btnCopySetupLink');
+    if (chromeBtn) {
+      const noScheme = window.location.href.replace(/^https?:\/\//i, '');
+      const scheme = (window.location.protocol || 'https:').replace(':', '');
+      chromeBtn.href = 'intent://' + noScheme
+        + '#Intent;scheme=' + scheme
+        + ';package=com.android.chrome'
+        + ';S.browser_fallback_url=' + encodeURIComponent(window.location.href)
+        + ';end';
+      chromeBtn.classList.remove('hidden');
+    }
+    if (copyBtn) copyBtn.classList.remove('hidden');
   } else {
     steps.innerHTML = 'Tap <strong>Install N+ App Now</strong> (or browser menu <strong>&#8942;</strong> &rarr; <strong>Install app / Add to Home screen</strong>) to place the <strong>N+</strong> offline icon on your Home Screen.';
   }
