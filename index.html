@@ -12,7 +12,19 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<link rel="manifest" href="./manifest.json">
+<link rel="manifest" id="pwaManifestLink" href="./manifest.json">
+<script>
+// On iOS 16.4+, manifest.json's start_url:"./" strips #cfg=... when pinned to Home Screen.
+// Removing the manifest link on iOS lets Safari use apple-touch-icon + full URL with #cfg=... intact!
+(function () {
+  var ua = (navigator.userAgent || '').toLowerCase();
+  var isIOS = /iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS && window.location.hash && window.location.hash.indexOf('cfg=') !== -1) {
+    var m = document.getElementById('pwaManifestLink');
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+  }
+})();
+</script>
 <style>
   :root {
     --teal: #0f766e;
