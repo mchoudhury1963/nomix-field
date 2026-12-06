@@ -12,16 +12,21 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<link rel="manifest" id="pwaManifestLink" href="./manifest.json">
 <script>
-// On iOS 16.4+, manifest.json's start_url:"./" strips ?cfg=... when pinned to Home Screen.
-// Removing the manifest link on iOS lets Safari use apple-touch-icon + full URL with ?cfg=... intact!
+// On iOS (including iOS 16.4 - 26.x), a static <link rel="manifest"> causes Safari's preloader
+// to read manifest.json's start_url:"./" and STRIP ?cfg=... when tapping Add to Home Screen,
+// leaving the Home Screen app permanently unpaired (isolated localStorage).
+// Injecting manifest.json ONLY on non-iOS devices keeps native Android install while letting
+// iOS Safari bookmark the exact full URL with ?cfg=... intact!
 (function () {
   var ua = (navigator.userAgent || '').toLowerCase();
   var isIOS = /iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isIOS && ((window.location.search && window.location.search.indexOf('cfg=') !== -1) || (window.location.hash && window.location.hash.indexOf('cfg=') !== -1))) {
-    var m = document.getElementById('pwaManifestLink');
-    if (m && m.parentNode) m.parentNode.removeChild(m);
+  if (!isIOS) {
+    var link = document.createElement('link');
+    link.rel = 'manifest';
+    link.id = 'pwaManifestLink';
+    link.href = './manifest.json';
+    document.head.appendChild(link);
   }
 })();
 </script>
@@ -297,7 +302,8 @@
 <!-- TAB 1: SCREENING FORM -->
 <div class="wrap" id="viewScreen">
   <div class="info-banner hidden" id="unpairedBanner">
-    <strong>Not paired with a clinic yet.</strong> Please scan your clinic's <strong>Day-1 Worker Setup QR Code</strong> once so this app knows your clinic's outreach Gmail address.
+    <strong>Not paired with a clinic yet.</strong> Please scan your clinic's <strong>Day-1 Worker Setup QR Code</strong> once, or
+    <button type="button" class="btn-sm" style="margin-left:4px;background:#fef08a;color:#854d0e;" onclick="switchTab('queue'); setTimeout(() => { var el = document.getElementById('overrideEmail'); if (el) el.focus(); }, 100);">Enter Clinic Gmail Manually</button>
   </div>
   <div class="alert-box" id="liveCritAlert"></div>
 
@@ -413,8 +419,12 @@
       </div>
     </div>
 
-    <button type="button" class="btn btn-email" onclick="sendPendingViaEmail()">
-      Send Pending Patients via Email (Gmail)
+    <button type="button" class="btn btn-email" onclick="sendPendingViaEmail('default')">
+      Send Pending Patients via Email
+    </button>
+
+    <button type="button" class="btn btn-outline hidden" id="btnIosGmailApp" style="margin-top:8px;border-color:#ea4335;color:#c5221f;font-weight:800;" onclick="sendPendingViaEmail('gmail-ios')">
+      Open Directly in Gmail App (iOS)
     </button>
 
     <div class="grid-2" style="margin-top:10px;">
@@ -638,6 +648,10 @@ function loadRecords() {
 function saveRecords(list) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   updateBadges();
+if (isIOSDevice()) {
+  const iosBtn = document.getElementById('btnIosGmailApp');
+  if (iosBtn) iosBtn.classList.remove('hidden');
+}
 }
 
 function showToast(msg) {
@@ -771,31 +785,59 @@ function buildPayload(records) {
   };
 }
 
-function sendPendingViaEmail() {
+function isIOSDevice() {
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return /iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function openExternalUrl(url) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 250);
+}
+
+function sendPendingViaEmail(mode) {
   const clinicEmail = getTargetClinicEmail();
   if (!clinicEmail) { showToast('Please scan your clinic QR or enter clinic Gmail first.'); return; }
   const list = loadRecords();
   const pending = list.filter(r => !r.synced);
   if (pending.length === 0) { showToast('No pending patients to send.'); return; }
 
-  const batch = pending.slice(0, 10);
+  const ios = isIOSDevice();
+  const maxBatch = ios ? 4 : 10;
+  const batch = pending.slice(0, maxBatch);
   const packet = encryptNomixPacket(buildPayload(batch));
   const today = new Date().toISOString().slice(0, 10);
   const subject = '[NOMIX-OUTREACH] ' + NOMIX_CONFIG.workerName + ' | ' + batch.length + ' Patient(s) | ' + today;
   const body = 'Nomix Clinic Encrypted Outreach Batch (' + batch.length + ' patient record(s)).\n'
     + 'Do not edit the encrypted block below. Just tap SEND.\n\n' + packet;
 
-  const mailtoUrl = 'mailto:' + encodeURIComponent(clinicEmail)
-    + '?subject=' + encodeURIComponent(subject)
-    + '&body=' + encodeURIComponent(body);
+  let targetUrl;
+  if (mode === 'gmail-ios') {
+    targetUrl = 'googlegmail:///co?to=' + encodeURIComponent(clinicEmail)
+      + '&subject=' + encodeURIComponent(subject)
+      + '&body=' + encodeURIComponent(body);
+  } else {
+    targetUrl = 'mailto:' + encodeURIComponent(clinicEmail)
+      + '?subject=' + encodeURIComponent(subject)
+      + '&body=' + encodeURIComponent(body);
+  }
 
   const sentIds = new Set(batch.map(b => b.record_uuid));
   list.forEach(r => { if (sentIds.has(r.record_uuid)) r.synced = true; });
   saveRecords(list);
   renderQueue();
 
-  window.location.href = mailtoUrl;
-  showToast(pending.length > 10 ? ('Opened Gmail for first 10 patients. Tap again for remaining ' + (pending.length - 10) + '.') : 'Opening Gmail... Just tap SEND!');
+  openExternalUrl(targetUrl);
+  const remaining = pending.length - batch.length;
+  if (remaining > 0) {
+    showToast('Opened email for first ' + batch.length + ' patients. Tap again for remaining ' + remaining + '.');
+  } else {
+    showToast(mode === 'gmail-ios' ? 'Opening Gmail app... Just tap SEND!' : 'Opening Mail... Just tap SEND!');
+  }
 }
 
 function downloadPacketFile(includeAll) {
@@ -912,6 +954,10 @@ if (!NOMIX_CONFIG.clinicEmail) {
   document.getElementById('warnNoEmail').classList.remove('hidden');
 }
 updateBadges();
+if (isIOSDevice()) {
+  const iosBtn = document.getElementById('btnIosGmailApp');
+  if (iosBtn) iosBtn.classList.remove('hidden');
+}
 
 // Register Offline Service Worker (makes N+ Home Screen icon open 100% offline forever!)
 if ('serviceWorker' in navigator) {
