@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nomix Field">
+<title>Nomix Field Hub — Offline Screening</title>
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<style>
+  :root {
+    --teal: #0f766e;
+    --teal-dark: #115e59;
+    --teal-soft: #f0fdfa;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff;
+    padding: 13px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 10px rgba(15, 118, 110, 0.25);
+  }
+  .hdr-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hdr-brand { display: flex; align-items: center; gap: 10px; }
+  .hdr-logo {
+    width: 38px; height: 38px; border-radius: 10px; background: #fff;
+    padding: 2px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); flex-shrink: 0;
+  }
+  .hdr-title { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.01em; }
+  .hdr-sub { font-size: 0.73rem; opacity: 0.92; margin-top: 2px; }
+  .pill-offline {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .tabs {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+  }
+  .tab-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 12px 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    color: var(--teal);
+    border-bottom-color: var(--teal);
+    background: var(--teal-soft);
+  }
+  .badge-cnt {
+    display: inline-block;
+    background: var(--danger);
+    color: #fff;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 0.72rem;
+    margin-left: 4px;
+  }
+  .badge-cnt.zero { background: #94a3b8; }
+  .install-banner {
+    max-width: 640px;
+    margin: 10px auto 0 auto;
+    padding: 0 14px;
+  }
+  .install-card {
+    background: #ffffff;
+    border: 2px solid #0d9488;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 16px rgba(15, 118, 110, 0.14);
+  }
+  .install-title { font-size: 0.88rem; font-weight: 800; color: #0f766e; margin-bottom: 3px; }
+  .install-steps { font-size: 0.76rem; color: #334155; line-height: 1.42; }
+  .install-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .btn-install-now {
+    background: #0f766e; color: #fff; border: none; border-radius: 9px;
+    padding: 8px 14px; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+  }
+  .btn-dismiss-inst {
+    background: transparent; color: #64748b; border: 1px solid #cbd5e1; border-radius: 9px;
+    padding: 7px 10px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 15px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+  }
+  .sec-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--teal);
+    margin: 0 0 10px 0;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .field { margin-bottom: 10px; }
+  label { display: block; font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+  }
+  .auto-calc-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .calc-chip {
+    background: var(--teal-soft);
+    border: 1px solid #99f6e4;
+    color: var(--teal-dark);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+  .alert-box {
+    display: none;
+    background: var(--danger-bg);
+    border: 1.5px solid #fca5a5;
+    color: #991b1b;
+    border-radius: 12px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .alert-box.show { display: block; }
+  .info-banner {
+    background: var(--warn-bg);
+    border: 1px solid #fde68a;
+    color: var(--warn);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    margin-bottom: 12px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-email { background: #2563eb; color: #fff; }
+  .btn-outline {
+    background: #fff; color: #334155; border: 1.5px solid #cbd5e1;
+    font-size: 0.84rem; padding: 10px 12px;
+  }
+  .btn-danger-sm {
+    background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;
+    padding: 6px 10px; border-radius: 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-sm {
+    background: #e2e8f0; color: #0f172a; border: none;
+    padding: 6px 10px; border-radius: 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+  }
+  .rec-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid var(--teal);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .rec-card.crit { border-left-color: var(--danger); background: #fffbfb; }
+  .rec-card.sent { border-left-color: #16a34a; opacity: 0.92; }
+  .rec-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .rec-name { font-weight: 800; font-size: 0.95rem; }
+  .rec-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+  .rec-vitals { font-size: 0.78rem; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .v-chip { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 3px 7px; }
+  .tag-crit { background: #fee2e2; color: #b91c1c; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+  .tag-sent { background: #dcfce7; color: #166534; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+  .tag-pend { background: #fef3c7; color: #92400e; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: #fff; padding: 11px 18px; border-radius: 12px;
+    font-size: 0.84rem; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    z-index: 200; display: none; max-width: 92vw; text-align: center;
+  }
+  .toast.show { display: block; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-row">
+    <div class="hdr-brand">
+      <img src="./icon-192.png" alt="Nomix" class="hdr-logo">
+      <div>
+        <div class="hdr-title" id="hdrClinic">Nomix Field Hub</div>
+        <div class="hdr-sub" id="hdrWorker">Scan Clinic QR on Day 1 to Pair</div>
+      </div>
+    </div>
+    <div class="pill-offline" id="offlineStatusPill">OFFLINE READY</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button type="button" class="tab-btn active" id="tabScreen" onclick="switchTab('screen')">+ New Screening</button>
+  <button type="button" class="tab-btn" id="tabQueue" onclick="switchTab('queue')">
+    Email Queue <span class="badge-cnt zero" id="pendingBadge">0</span>
+  </button>
+</div>
+
+<!-- ANDROID, TABLET & iOS HOME SCREEN INSTALL BANNER -->
+<div class="install-banner hidden" id="installBanner">
+  <div class="install-card">
+    <img src="./icon-192.png" alt="Nomix" class="hdr-logo">
+    <div style="flex:1;">
+      <div class="install-title">Install Nomix (N+) App Icon</div>
+      <div class="install-steps" id="installBannerSteps"></div>
+      <div class="install-actions">
+        <button type="button" class="btn-install-now hidden" id="btnNativeInstall" onclick="triggerNativeInstall()">Install N+ App Now</button>
+        <button type="button" class="btn-dismiss-inst" onclick="dismissInstallBanner()">Later</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 1: SCREENING FORM -->
+<div class="wrap" id="viewScreen">
+  <div class="info-banner hidden" id="unpairedBanner">
+    <strong>Not paired with a clinic yet.</strong> Please scan your clinic's <strong>Day-1 Worker Setup QR Code</strong> once so this app knows your clinic's outreach Gmail address.
+  </div>
+  <div class="alert-box" id="liveCritAlert"></div>
+
+  <form id="screenForm" onsubmit="saveScreening(event)">
+    <div class="card">
+      <div class="sec-title">1. Patient Demographics</div>
+      <div class="field">
+        <label>Patient Full Name *</label>
+        <input type="text" id="f_name" required placeholder="e.g., Rahima Begum">
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Phone Number</label>
+          <input type="tel" id="f_phone" placeholder="01XXXXXXXXX">
+        </div>
+        <div class="field">
+          <label>Approx Age (yrs)</label>
+          <input type="number" id="f_age" min="0" max="130" placeholder="e.g., 45">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Gender</label>
+          <select id="f_gender">
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Village / Location</label>
+          <input type="text" id="f_address" placeholder="Village / Union / Ward">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">2. Clinical Vitals</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>BP Systolic (mmHg)</label>
+          <input type="number" id="f_sys" min="40" max="300" placeholder="120" oninput="recalcVitals()">
+        </div>
+        <div class="field">
+          <label>BP Diastolic (mmHg)</label>
+          <input type="number" id="f_dia" min="20" max="200" placeholder="80" oninput="recalcVitals()">
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Pulse (bpm)</label>
+          <input type="number" id="f_pulse" min="20" max="250" placeholder="76" oninput="recalcVitals()">
+        </div>
+        <div class="field">
+          <label>Temp (°F)</label>
+          <input type="number" step="0.1" id="f_temp" min="90" max="112" placeholder="98.6" oninput="recalcVitals()">
+        </div>
+        <div class="field">
+          <label>SpO2 (%)</label>
+          <input type="number" id="f_spo2" min="50" max="100" placeholder="98" oninput="recalcVitals()">
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Weight (kg)</label>
+          <input type="number" step="0.1" id="f_weight" min="1" max="300" placeholder="62" oninput="recalcVitals()">
+        </div>
+        <div class="field">
+          <label>Height (cm)</label>
+          <input type="number" step="0.1" id="f_height" min="30" max="250" placeholder="160" oninput="recalcVitals()">
+        </div>
+        <div class="field">
+          <label>RBS (mmol/L)</label>
+          <input type="number" step="0.1" id="f_rbs" min="1" max="50" placeholder="6.4" oninput="recalcVitals()">
+        </div>
+      </div>
+      <div class="auto-calc-bar">
+        <div class="calc-chip" id="chipMap">MAP: -- mmHg</div>
+        <div class="calc-chip" id="chipBmi">BMI: -- kg/m²</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">3. ECG &amp; Clinical Notes</div>
+      <div class="field">
+        <label>ECG Tracing Findings (Optional)</label>
+        <input type="text" id="f_ecg" placeholder="e.g., Normal Sinus Rhythm" oninput="recalcVitals()">
+      </div>
+      <div class="field">
+        <label>Chief Complaints / Field Remarks</label>
+        <textarea id="f_notes" rows="2" placeholder="Symptoms, duration, home visit remarks..."></textarea>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save Patient to Offline Queue</button>
+  </form>
+</div>
+
+<!-- TAB 2: EMAIL SYNC QUEUE -->
+<div class="wrap hidden" id="viewQueue">
+  <div class="card">
+    <div class="sec-title">Encrypted Email Sync to Clinic</div>
+    <div style="font-size:0.8rem; color:#334155; margin-bottom:10px;">
+      Clinic Inbox: <strong id="lblClinicEmail">Not paired yet</strong><br>
+      All patient vitals are <strong>SHA-256 encrypted &amp; signed</strong> before opening Gmail.
+    </div>
+
+    <div class="info-banner hidden" id="warnNoEmail">
+      Clinic inbox email is not paired yet. Scan your clinic's Day-1 QR code or enter the clinic Gmail below:
+      <input type="email" id="overrideEmail" placeholder="clinic.outreach@gmail.com" style="margin-top:6px;">
+    </div>
+
+    <button type="button" class="btn btn-email" onclick="sendPendingViaEmail()">
+      Send Pending Patients via Email (Gmail)
+    </button>
+
+    <div class="grid-2" style="margin-top:10px;">
+      <button type="button" class="btn btn-outline" onclick="downloadPacketFile(false)">Save .nomix File</button>
+      <button type="button" class="btn btn-outline" onclick="copyEncryptedPacket(false)">Copy Packet Text</button>
+    </div>
+  </div>
+
+  <div id="queueList"></div>
+
+  <div class="card" style="margin-top:14px;">
+    <div class="sec-title">Sent History &amp; Maintenance</div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-outline" onclick="resendAllHistory()">Re-send All History</button>
+      <button type="button" class="btn btn-outline" style="color:#b91c1c; border-color:#fecaca;" onclick="clearSentHistory()">Clear Sent Records</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+const CFG_STORAGE_KEY = 'nomix_field_clinic_cfg_v1';
+
+function decodeBase64UrlJson(b64u) {
+  let s = (b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const jsonStr = new TextDecoder().decode(bytes);
+  return JSON.parse(jsonStr);
+}
+
+function loadClinicConfig() {
+  // 1. Check URL #cfg=... hash (stays 100% local on phone — never sent to GitHub)
+  const hash = window.location.hash || '';
+  const m = hash.match(/cfg=([A-Za-z0-9_-]+)/);
+  if (m && m[1]) {
+    try {
+      const parsed = decodeBase64UrlJson(m[1]);
+      if (parsed && (parsed.clinicEmail || parsed.clinicName)) {
+        localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(parsed));
+        // Clean hash from address bar for privacy
+        try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+        return parsed;
+      }
+    } catch (e) {
+      console.error('Could not parse #cfg hash:', e);
+    }
+  }
+  // 2. Load previously paired clinic config from localStorage
+  try {
+    const saved = localStorage.getItem(CFG_STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return {
+    clinicName: 'Nomix Field Hub',
+    clinicEmail: '',
+    workerName: 'Outreach Worker',
+    workerEmail: '',
+    secretKey: 'NomixOutreach2026'
+  };
+}
+
+const NOMIX_CONFIG = loadClinicConfig();
+const STORAGE_KEY = 'nomix_outreach_records_v1_' + (NOMIX_CONFIG.clinicEmail || 'default') + '_' + (NOMIX_CONFIG.workerEmail || 'default');
+
+// =========================================================================
+// PURE-JS SHA-256, HMAC-SHA256 & SHA-256-CTR (Matches iomt/email_sync.py)
+// =========================================================================
+const SHA256_K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+
+function sha256Bytes(msgBytes) {
+  const len = msgBytes.length;
+  const bitLenHi = Math.floor((len * 8) / 0x100000000);
+  const bitLenLo = (len * 8) >>> 0;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(msgBytes);
+  buf[len] = 0x80;
+  const view = new DataView(buf.buffer);
+  view.setUint32(paddedLen - 8, bitLenHi, false);
+  view.setUint32(paddedLen - 4, bitLenLo, false);
+
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Uint32Array(64);
+
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = ((w[i-15] >>> 7) | (w[i-15] << 25)) ^ ((w[i-15] >>> 18) | (w[i-15] << 14)) ^ (w[i-15] >>> 3);
+      const s1 = ((w[i-2] >>> 17) | (w[i-2] << 15)) ^ ((w[i-2] >>> 19) | (w[i-2] << 13)) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ ((~e) & g);
+      const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+
+  const out = new Uint8Array(32);
+  const ov = new DataView(out.buffer);
+  ov.setUint32(0, h0, false); ov.setUint32(4, h1, false); ov.setUint32(8, h2, false); ov.setUint32(12, h3, false);
+  ov.setUint32(16, h4, false); ov.setUint32(20, h5, false); ov.setUint32(24, h6, false); ov.setUint32(28, h7, false);
+  return out;
+}
+
+function hmacSha256(keyBytes, msgBytes) {
+  let k = keyBytes.length > 64 ? sha256Bytes(keyBytes) : keyBytes;
+  const ipad = new Uint8Array(64 + msgBytes.length);
+  const opad = new Uint8Array(64 + 32);
+  for (let i = 0; i < 64; i++) {
+    const kb = i < k.length ? k[i] : 0;
+    ipad[i] = kb ^ 0x36;
+    opad[i] = kb ^ 0x5c;
+  }
+  ipad.set(msgBytes, 64);
+  const inner = sha256Bytes(ipad);
+  opad.set(inner, 64);
+  return sha256Bytes(opad);
+}
+
+function utf8Encode(str) {
+  return new TextEncoder().encode(str);
+}
+
+function base64UrlEncode(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function randomBytes16() {
+  const b = new Uint8Array(16);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  return b;
+}
+
+function encryptNomixPacket(payloadObj) {
+  const secret = NOMIX_CONFIG.secretKey || 'NomixOutreach2026';
+  const encKey = sha256Bytes(utf8Encode('NOMIX-ENC:' + secret));
+  const macKey = sha256Bytes(utf8Encode('NOMIX-MAC:' + secret));
+  const nonce = randomBytes16();
+  const plaintext = utf8Encode(JSON.stringify(payloadObj));
+  const ciphertext = new Uint8Array(plaintext.length);
+
+  let offset = 0, counter = 0;
+  const blockIn = new Uint8Array(32 + 16 + 4);
+  blockIn.set(encKey, 0);
+  blockIn.set(nonce, 32);
+  const blockView = new DataView(blockIn.buffer);
+
+  while (offset < plaintext.length) {
+    blockView.setUint32(48, counter, false);
+    const ks = sha256Bytes(blockIn);
+    const chunk = Math.min(32, plaintext.length - offset);
+    for (let i = 0; i < chunk; i++) ciphertext[offset + i] = plaintext[offset + i] ^ ks[i];
+    offset += chunk;
+    counter += 1;
+  }
+
+  const macInput = new Uint8Array(16 + ciphertext.length);
+  macInput.set(nonce, 0);
+  macInput.set(ciphertext, 16);
+  const mac = hmacSha256(macKey, macInput);
+
+  const full = new Uint8Array(16 + ciphertext.length + 32);
+  full.set(nonce, 0);
+  full.set(ciphertext, 16);
+  full.set(mac, 16 + ciphertext.length);
+
+  const b64 = base64UrlEncode(full);
+  const wrapped = b64.match(/.{1,72}/g).join('\n');
+  return '-----BEGIN NOMIX OUTREACH PACKET v1-----\n' + wrapped + '\n-----END NOMIX OUTREACH PACKET v1-----';
+}
+
+// =========================================================================
+// CLINICAL APP LOGIC
+// =========================================================================
+function loadRecords() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+
+function saveRecords(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  updateBadges();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toastBox');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function switchTab(tab) {
+  const isScreen = (tab === 'screen');
+  document.getElementById('viewScreen').classList.toggle('hidden', !isScreen);
+  document.getElementById('viewQueue').classList.toggle('hidden', isScreen);
+  document.getElementById('tabScreen').classList.toggle('active', isScreen);
+  document.getElementById('tabQueue').classList.toggle('active', !isScreen);
+  if (!isScreen) renderQueue();
+}
+
+function evaluateCriticality(v) {
+  const reasons = [];
+  const sys = parseInt(v.bp_systolic, 10) || 0;
+  const dia = parseInt(v.bp_diastolic, 10) || 0;
+  if (sys >= 180 || dia >= 120) reasons.push('Hypertensive Crisis (BP ' + sys + '/' + dia + ')');
+  else if ((sys > 0 && sys <= 90) || (dia > 0 && dia <= 50)) reasons.push('Severe Hypotension (BP ' + sys + '/' + dia + ')');
+  if (sys > 0 && dia > 0) {
+    const map = Math.round((sys + 2 * dia) / 3);
+    if (map < 65) reasons.push('Low MAP (' + map + ' mmHg)');
+    else if (map >= 130) reasons.push('High MAP (' + map + ' mmHg)');
+  }
+  const spo2 = parseInt(v.spo2, 10) || 0;
+  if (spo2 > 0 && spo2 < 90) reasons.push('Severe Hypoxia (SpO2 ' + spo2 + '%)');
+  const pulse = parseInt(v.pulse, 10) || 0;
+  if (pulse > 130) reasons.push('Severe Tachycardia (' + pulse + ' bpm)');
+  else if (pulse > 0 && pulse < 45) reasons.push('Severe Bradycardia (' + pulse + ' bpm)');
+  const rbs = parseFloat(v.rbs) || 0;
+  if (rbs > 20.0) reasons.push('Critical Hyperglycemia (RBS ' + rbs + ')');
+  else if (rbs > 0 && rbs < 3.5) reasons.push('Critical Hypoglycemia (RBS ' + rbs + ')');
+  const temp = parseFloat(v.temperature) || 0;
+  if (temp >= 103.5) reasons.push('High Fever (' + temp + '°F)');
+  return reasons;
+}
+
+function recalcVitals() {
+  const sys = parseInt(document.getElementById('f_sys').value, 10) || 0;
+  const dia = parseInt(document.getElementById('f_dia').value, 10) || 0;
+  const wt = parseFloat(document.getElementById('f_weight').value) || 0;
+  const ht = parseFloat(document.getElementById('f_height').value) || 0;
+
+  document.getElementById('chipMap').textContent = (sys > 0 && dia > 0)
+    ? ('MAP: ' + Math.round((sys + 2 * dia) / 3) + ' mmHg') : 'MAP: -- mmHg';
+  document.getElementById('chipBmi').textContent = (wt > 0 && ht > 0)
+    ? ('BMI: ' + (wt / Math.pow(ht / 100, 2)).toFixed(1) + ' kg/m²') : 'BMI: -- kg/m²';
+
+  const reasons = evaluateCriticality({
+    bp_systolic: sys, bp_diastolic: dia,
+    pulse: document.getElementById('f_pulse').value,
+    temperature: document.getElementById('f_temp').value,
+    spo2: document.getElementById('f_spo2').value,
+    rbs: document.getElementById('f_rbs').value
+  });
+  const box = document.getElementById('liveCritAlert');
+  if (reasons.length > 0) {
+    box.innerHTML = 'CODE RED VITALS DETECTED:<br>• ' + reasons.join('<br>• ');
+    box.classList.add('show');
+  } else {
+    box.classList.remove('show');
+  }
+}
+
+function makeUuid() {
+  return 'nm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+function saveScreening(ev) {
+  ev.preventDefault();
+  const name = document.getElementById('f_name').value.trim();
+  if (!name) { showToast('Please enter patient full name.'); return; }
+
+  const rec = {
+    record_uuid: makeUuid(),
+    temp_name: name,
+    temp_phone: document.getElementById('f_phone').value.trim(),
+    temp_age: document.getElementById('f_age').value.trim() || null,
+    temp_gender: document.getElementById('f_gender').value,
+    temp_address: document.getElementById('f_address').value.trim(),
+    bp_systolic: document.getElementById('f_sys').value.trim() || null,
+    bp_diastolic: document.getElementById('f_dia').value.trim() || null,
+    pulse: document.getElementById('f_pulse').value.trim() || null,
+    temperature: document.getElementById('f_temp').value.trim() || null,
+    spo2: document.getElementById('f_spo2').value.trim() || null,
+    weight: document.getElementById('f_weight').value.trim() || null,
+    height: document.getElementById('f_height').value.trim() || null,
+    rbs: document.getElementById('f_rbs').value.trim() || null,
+    ecg_findings: document.getElementById('f_ecg').value.trim(),
+    notes: document.getElementById('f_notes').value.trim(),
+    captured_at: new Date().toISOString().replace('T', ' ').slice(0, 16),
+    synced: false
+  };
+
+  const list = loadRecords();
+  list.unshift(rec);
+  saveRecords(list);
+  document.getElementById('screenForm').reset();
+  recalcVitals();
+  showToast('Saved "' + name + '" offline! Ready for Email Sync.');
+}
+
+function updateBadges() {
+  const list = loadRecords();
+  const pending = list.filter(r => !r.synced).length;
+  const badge = document.getElementById('pendingBadge');
+  badge.textContent = pending;
+  badge.classList.toggle('zero', pending === 0);
+}
+
+function getTargetClinicEmail() {
+  const ov = document.getElementById('overrideEmail');
+  const typed = ov ? ov.value.trim() : '';
+  return NOMIX_CONFIG.clinicEmail || typed;
+}
+
+function buildPayload(records) {
+  return {
+    v: 1,
+    clinic_name: NOMIX_CONFIG.clinicName,
+    worker_name: NOMIX_CONFIG.workerName,
+    worker_email: NOMIX_CONFIG.workerEmail,
+    sent_at: new Date().toISOString(),
+    records: records.map(r => { const c = Object.assign({}, r); delete c.synced; return c; })
+  };
+}
+
+function sendPendingViaEmail() {
+  const clinicEmail = getTargetClinicEmail();
+  if (!clinicEmail) { showToast('Please scan your clinic QR or enter clinic Gmail first.'); return; }
+  const list = loadRecords();
+  const pending = list.filter(r => !r.synced);
+  if (pending.length === 0) { showToast('No pending patients to send.'); return; }
+
+  const batch = pending.slice(0, 10);
+  const packet = encryptNomixPacket(buildPayload(batch));
+  const today = new Date().toISOString().slice(0, 10);
+  const subject = '[NOMIX-OUTREACH] ' + NOMIX_CONFIG.workerName + ' | ' + batch.length + ' Patient(s) | ' + today;
+  const body = 'Nomix Clinic Encrypted Outreach Batch (' + batch.length + ' patient record(s)).\n'
+    + 'Do not edit the encrypted block below. Just tap SEND.\n\n' + packet;
+
+  const mailtoUrl = 'mailto:' + encodeURIComponent(clinicEmail)
+    + '?subject=' + encodeURIComponent(subject)
+    + '&body=' + encodeURIComponent(body);
+
+  const sentIds = new Set(batch.map(b => b.record_uuid));
+  list.forEach(r => { if (sentIds.has(r.record_uuid)) r.synced = true; });
+  saveRecords(list);
+  renderQueue();
+
+  window.location.href = mailtoUrl;
+  showToast(pending.length > 10 ? ('Opened Gmail for first 10 patients. Tap again for remaining ' + (pending.length - 10) + '.') : 'Opening Gmail... Just tap SEND!');
+}
+
+function downloadPacketFile(includeAll) {
+  const list = loadRecords();
+  const target = includeAll ? list : list.filter(r => !r.synced);
+  if (target.length === 0) { showToast('No records available to export.'); return; }
+  const packet = encryptNomixPacket(buildPayload(target));
+  const blob = new Blob([packet], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'nomix_outreach_' + new Date().toISOString().slice(0,10) + '_' + target.length + 'pts.nomix';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Downloaded encrypted .nomix file (' + target.length + ' patients).');
+}
+
+function copyEncryptedPacket(includeAll) {
+  const list = loadRecords();
+  const target = includeAll ? list : list.filter(r => !r.synced);
+  if (target.length === 0) { showToast('No pending records to copy.'); return; }
+  const packet = encryptNomixPacket(buildPayload(target));
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(packet).then(() => showToast('Encrypted packet copied! Paste into Gmail.'));
+  } else {
+    prompt('Copy this encrypted packet:', packet);
+  }
+}
+
+function markUnsynced(uuid) {
+  const list = loadRecords();
+  list.forEach(r => { if (r.record_uuid === uuid) r.synced = false; });
+  saveRecords(list);
+  renderQueue();
+  showToast('Marked as pending — ready to re-send.');
+}
+
+function deleteRecord(uuid) {
+  if (!confirm('Delete this record from phone storage?')) return;
+  saveRecords(loadRecords().filter(r => r.record_uuid !== uuid));
+  renderQueue();
+}
+
+function resendAllHistory() {
+  const list = loadRecords();
+  if (list.length === 0) { showToast('No records stored.'); return; }
+  list.forEach(r => r.synced = false);
+  saveRecords(list);
+  renderQueue();
+  showToast('All ' + list.length + ' record(s) queued for Email sync.');
+}
+
+function clearSentHistory() {
+  const list = loadRecords();
+  const kept = list.filter(r => !r.synced);
+  if (kept.length === list.length) { showToast('No sent records to clear.'); return; }
+  if (!confirm('Remove ' + (list.length - kept.length) + ' already-sent record(s)?')) return;
+  saveRecords(kept);
+  renderQueue();
+  showToast('Cleared sent history.');
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderQueue() {
+  const list = loadRecords();
+  const box = document.getElementById('queueList');
+  if (list.length === 0) {
+    box.innerHTML = '<div class="card" style="text-align:center;color:#64748b;padding:28px;">No screenings recorded yet.<br>Tap <strong>+ New Screening</strong> to start.</div>';
+    return;
+  }
+  box.innerHTML = list.map(r => {
+    const crits = evaluateCriticality(r);
+    const isCrit = crits.length > 0;
+    const cls = 'rec-card' + (isCrit ? ' crit' : '') + (r.synced ? ' sent' : '');
+    const vitals = [];
+    if (r.bp_systolic || r.bp_diastolic) vitals.push('BP ' + (r.bp_systolic || '--') + '/' + (r.bp_diastolic || '--'));
+    if (r.pulse) vitals.push('Pulse ' + r.pulse);
+    if (r.spo2) vitals.push('SpO2 ' + r.spo2 + '%');
+    if (r.temperature) vitals.push('Temp ' + r.temperature + '°F');
+    if (r.rbs) vitals.push('RBS ' + r.rbs);
+    return '<div class="' + cls + '">'
+      + '<div class="rec-top">'
+      + '<div><div class="rec-name">' + escHtml(r.temp_name) + '</div>'
+      + '<div class="rec-meta">' + escHtml(r.temp_phone || 'No phone') + ' • ' + escHtml(r.temp_age || '--') + ' yrs • ' + escHtml(r.temp_gender) + (r.temp_address ? ' • ' + escHtml(r.temp_address) : '') + '</div></div>'
+      + '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">'
+      + (isCrit ? '<span class="tag-crit">CODE RED</span>' : '')
+      + (r.synced ? '<span class="tag-sent">SENT</span>' : '<span class="tag-pend">PENDING</span>')
+      + '</div></div>'
+      + '<div class="rec-vitals">' + vitals.map(v => '<span class="v-chip">' + escHtml(v) + '</span>').join('') + '</div>'
+      + '<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">'
+      + '<span style="font-size:0.7rem;color:#94a3b8;">' + escHtml(r.captured_at) + '</span>'
+      + '<div style="display:flex;gap:6px;">'
+      + (r.synced ? '<button type="button" class="btn-sm" onclick="markUnsynced(\'' + r.record_uuid + '\')">Re-send</button>' : '')
+      + '<button type="button" class="btn-danger-sm" onclick="deleteRecord(\'' + r.record_uuid + '\')">Delete</button>'
+      + '</div></div></div>';
+  }).join('');
+}
+
+// =========================================================================
+// INITIALIZE HEADER, OFFLINE SERVICE WORKER & N+ APP INSTALL PROMPT
+// =========================================================================
+document.getElementById('hdrClinic').textContent = NOMIX_CONFIG.clinicName || 'Nomix Field Hub';
+document.getElementById('hdrWorker').textContent = NOMIX_CONFIG.clinicEmail
+  ? ('Worker: ' + NOMIX_CONFIG.workerName + (NOMIX_CONFIG.workerEmail ? ' (' + NOMIX_CONFIG.workerEmail + ')' : ''))
+  : 'Not paired yet — scan clinic Day-1 QR';
+document.getElementById('lblClinicEmail').textContent = NOMIX_CONFIG.clinicEmail || 'Not paired yet';
+if (!NOMIX_CONFIG.clinicEmail) {
+  document.getElementById('unpairedBanner').classList.remove('hidden');
+  document.getElementById('warnNoEmail').classList.remove('hidden');
+}
+updateBadges();
+
+// Register Offline Service Worker (makes N+ Home Screen icon open 100% offline forever!)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(() => {
+      const pill = document.getElementById('offlineStatusPill');
+      if (pill) pill.textContent = '100% OFFLINE';
+    }).catch(() => {});
+  });
+}
+
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('btnNativeInstall').classList.remove('hidden');
+  document.getElementById('installBanner').classList.remove('hidden');
+});
+
+function triggerNativeInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(() => {
+    deferredInstallPrompt = null;
+    document.getElementById('installBanner').classList.add('hidden');
+  });
+}
+
+function dismissInstallBanner() {
+  document.getElementById('installBanner').classList.add('hidden');
+}
+
+(function initInstallBanner() {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) return;
+
+  const ua = (navigator.userAgent || '').toLowerCase();
+  const isIPadDesktop = (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isIOS = /iphone|ipad|ipod/.test(ua) || isIPadDesktop;
+  const banner = document.getElementById('installBanner');
+  const steps = document.getElementById('installBannerSteps');
+
+  if (isIOS) {
+    steps.innerHTML = '1. Tap the <strong>Share (&#8593;)</strong> button in Safari.<br>2. Tap <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong> to install the <strong>N+</strong> offline app icon.';
+  } else {
+    steps.innerHTML = 'Tap <strong>Install N+ App Now</strong> (or browser menu <strong>&#8942;</strong> &rarr; <strong>Install app / Add to Home screen</strong>) to place the <strong>N+</strong> offline icon on your Home Screen.';
+  }
+  banner.classList.remove('hidden');
+})();
+</script>
+</body>
+</html>
